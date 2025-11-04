@@ -1,0 +1,587 @@
+forguys/
+│
+├── public/
+│   ├── css/
+│   │   └── style.css
+│   ├── js/
+│   │   └── script.js
+│   └── videos/
+│
+├── views/
+│   ├── index.ejs
+│   ├── shop.ejs
+│   └── upload.ejs
+│
+├── models/
+│   ├── Video.js
+│   └── Product.js
+│
+├── routes/
+│   ├── videoRoutes.js
+│   └── shopRoutes.js
+│
+├── server.js
+└── package.json
+
+const mongoose = require('mongoose');
+
+const videoSchema = new mongoose.Schema({
+    title: String,
+    description: String,
+    videoUrl: String,
+    uploadedAt: { type: Date, default: Date.now }
+});
+
+module.exports = mongoose.model('Video', videoSchema);
+
+const express = require('express');
+const router = express.Router();
+const Video = require('../models/Video');
+const multer = require('multer');
+
+const storage = multer.diskStorage({
+  destination: function (req, file, cb) { cb(null, 'public/videos'); },
+  filename: function (req, file, cb) { cb(null, Date.now() + '-' + file.originalname); }
+});
+const upload = multer({ storage: storage });
+
+router.get('/upload', (req, res) => res.render('upload'));
+router.post('/upload', upload.single('video'), async (req, res) => {
+  const newVideo = new Video({
+    title: req.body.title,
+    description: req.body.description,
+    videoUrl: `/videos/${req.file.filename}`
+  });
+  await newVideo.save();
+  res.redirect('/');
+});
+
+router.get('/', async (req, res) => {
+  const videos = await Video.find();
+  res.render('index', { videos });
+});
+
+module.exports = router;
+
+<h1>Upload Video</h1>
+<form action="/videos/upload" method="POST" enctype="multipart/form-data">
+  <input type="text" name="title" placeholder="Video Title" required><br>
+  <textarea name="description" placeholder="Description"></textarea><br>
+  <input type="file" name="video" accept="video/*" required><br>
+  <button type="submit">Upload</button>
+</form>
+
+const mongoose = require('mongoose');
+
+const productSchema = new mongoose.Schema({
+    name: String,
+    price: Number,
+    image: String,
+    description: String
+});
+
+module.exports = mongoose.model('Product', productSchema);
+
+const express = require('express');
+const router = express.Router();
+const Product = require('../models/Product');
+
+router.get('/', async (req, res) => {
+  const products = await Product.find();
+  res.render('shop', { products });
+});
+
+module.exports = router;
+
+<h1>Shop</h1>
+<div class="products">
+  <% products.forEach(product => { %>
+    <div class="product-card">
+      <img src="<%= product.image %>" alt="<%= product.name %>">
+      <h2><%= product.name %></h2>
+      <p>$<%= product.price %></p>
+      <p><%= product.description %></p>
+      <button>Add to Cart</button>
+    </div>
+  <% }) %>
+</div>
+
+const express = require('express');
+const mongoose = require('mongoose');
+const app = express();
+const videoRoutes = require('./routes/videoRoutes');
+const shopRoutes = require('./routes/shopRoutes');
+
+mongoose.connect('mongodb://127.0.0.1:27017/forguys', { useNewUrlParser: true, useUnifiedTopology: true });
+
+app.set('view engine', 'ejs');
+app.use(express.urlencoded({ extended: true }));
+app.use(express.static('public'));
+
+app.use('/videos', videoRoutes);
+app.use('/shop', shopRoutes);
+
+app.listen(3000, () => console.log('Forguys running on http://localhost:3000'));
+
+forguys/
+│
+├── public/
+│   ├── css/
+│   │   └── style.css
+│   ├── js/
+│   │   └── script.js
+│   └── images/   # product images, placeholder videos
+│
+├── index.html    # Homepage & video grid
+├── shop.html     # Shop page
+└── upload.html   # Video upload page
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Forguys - Videos & Shop</title>
+  <link rel="stylesheet" href="public/css/style.css">
+</head>
+<body>
+  <header>
+    <div class="logo">Forguys</div>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="shop.html">Shop</a>
+      <a href="upload.html">Upload</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="video-section">
+      <h1>Trending Videos</h1>
+      <div class="video-grid">
+        <!-- Example video cards -->
+        <div class="video-card">
+          <video src="public/videos/sample1.mp4" controls></video>
+          <h3>Video Title 1</h3>
+        </div>
+        <div class="video-card">
+          <video src="public/videos/sample2.mp4" controls></video>
+          <h3>Video Title 2</h3>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2025 Forguys. All rights reserved.</p>
+  </footer>
+
+  <script src="public/js/script.js"></script>
+</body>
+</html>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Forguys Shop</title>
+  <link rel="stylesheet" href="public/css/style.css">
+</head>
+<body>
+  <header>
+    <div class="logo">Forguys</div>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="shop.html">Shop</a>
+      <a href="upload.html">Upload</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="shop-section">
+      <h1>Our Products</h1>
+      <div class="shop-grid">
+        <!-- Example product cards -->
+        <div class="product-card">
+          <img src="public/images/product1.jpg" alt="Product 1">
+          <h3>Product Name 1</h3>
+          <p>$29.99</p>
+          <button>Add to Cart</button>
+        </div>
+        <div class="product-card">
+          <img src="public/images/product2.jpg" alt="Product 2">
+          <h3>Product Name 2</h3>
+          <p>$49.99</p>
+          <button>Add to Cart</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2025 Forguys. All rights reserved.</p>
+  </footer>
+
+  <script src="public/js/script.js"></script>
+</body>
+</html>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Upload Video - Forguys</title>
+  <link rel="stylesheet" href="public/css/style.css">
+</head>
+<body>
+  <header>
+    <div class="logo">Forguys</div>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="shop.html">Shop</a>
+      <a href="upload.html">Upload</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="upload-section">
+      <h1>Upload Your Video</h1>
+      <form id="uploadForm">
+        <input type="text" name="title" placeholder="Video Title" required><br>
+        <textarea name="description" placeholder="Description"></textarea><br>
+        <input type="file" name="video" accept="video/*" required><br>
+        <button type="submit">Upload</button>
+      </form>
+      <p id="status"></p>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2025 Forguys. All rights reserved.</p>
+  </footer>
+
+  <script src="public/js/script.js"></script>
+</body>
+</html>
+
+/* General styles */
+body {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+  background: #f5f5f5;
+}
+
+header {
+  background: #111;
+  color: white;
+  display: flex;
+  justify-content: space-between;
+  padding: 15px 30px;
+  align-items: center;
+}
+
+header .logo {
+  font-size: 1.8rem;
+  font-weight: bold;
+}
+
+header nav a {
+  color: white;
+  margin-left: 20px;
+  text-decoration: none;
+}
+
+header nav a:hover {
+  text-decoration: underline;
+}
+
+main {
+  padding: 20px 50px;
+}
+
+/* Video Grid */
+.video-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 20px;
+}
+
+.video-card {
+  background: white;
+  padding: 10px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.video-card video {
+  width: 100%;
+  border-radius: 5px;
+}
+
+/* Shop Grid */
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+}
+
+.product-card {
+  background: white;
+  padding: 10px;
+  border-radius: 8px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.product-card img {
+  width: 100%;
+  border-radius: 5px;
+}
+
+/* Forms */
+.upload-section form input,
+.upload-section form textarea,
+.upload-section form button {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+  padding: 10px;
+  font-size: 1rem;
+}
+
+.upload-section form button {
+  background: #111;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+.upload-section form button:hover {
+  background: #333;
+}
+
+/* Footer */
+footer {
+  text-align: center;
+  padding: 15px 0;
+  background: #111;
+  color: white;
+  margin-top: 30px;
+}
+/* General styles */
+body {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+  background: #f5f5f5;
+}
+
+header {
+  background: #111;
+  color: white;
+  display: flex;
+  justify-content: space-between;
+  padding: 15px 30px;
+  align-items: center;
+}
+
+header .logo {
+  font-size: 1.8rem;
+  font-weight: bold;
+}
+
+header nav a {
+  color: white;
+  margin-left: 20px;
+  text-decoration: none;
+}
+
+header nav a:hover {
+  text-decoration: underline;
+}
+
+main {
+  padding: 20px 50px;
+}
+
+/* Video Grid */
+.video-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 20px;
+}
+
+.video-card {
+  background: white;
+  padding: 10px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.video-card video {
+  width: 100%;
+  border-radius: 5px;
+}
+
+/* Shop Grid */
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+}
+
+.product-card {
+  background: white;
+  padding: 10px;
+  border-radius: 8px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.product-card img {
+  width: 100%;
+  border-radius: 5px;
+}
+
+/* Forms */
+.upload-section form input,
+.upload-section form textarea,
+.upload-section form button {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+  padding: 10px;
+  font-size: 1rem;
+}
+
+.upload-section form button {
+  background: #111;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+.upload-section form button:hover {
+  background: #333;
+}
+
+/* Footer */
+footer {
+  text-align: center;
+  padding: 15px 0;
+  background: #111;
+  color: white;
+  margin-top: 30px;
+}
+/* General styles */
+body {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+  background: #f5f5f5;
+}
+
+header {
+  background: #111;
+  color: white;
+  display: flex;
+  justify-content: space-between;
+  padding: 15px 30px;
+  align-items: center;
+}
+
+header .logo {
+  font-size: 1.8rem;
+  font-weight: bold;
+}
+
+header nav a {
+  color: white;
+  margin-left: 20px;
+  text-decoration: none;
+}
+
+header nav a:hover {
+  text-decoration: underline;
+}
+
+main {
+  padding: 20px 50px;
+}
+
+/* Video Grid */
+.video-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 20px;
+}
+
+.video-card {
+  background: white;
+  padding: 10px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.video-card video {
+  width: 100%;
+  border-radius: 5px;
+}
+
+/* Shop Grid */
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+}
+
+.product-card {
+  background: white;
+  padding: 10px;
+  border-radius: 8px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.product-card img {
+  width: 100%;
+  border-radius: 5px;
+}
+
+/* Forms */
+.upload-section form input,
+.upload-section form textarea,
+.upload-section form button {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+  padding: 10px;
+  font-size: 1rem;
+}
+
+.upload-section form button {
+  background: #111;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+.upload-section form button:hover {
+  background: #333;
+}
+
+/* Footer */
+footer {
+  text-align: center;
+  padding: 15px 0;
+  background: #111;
+  color: white;
+  margin-top: 30px;
+}
+// Placeholder JS for upload form
+document.getElementById('uploadForm')?.addEventListener('submit', function(e){
+    e.preventDefault();
+    document.getElementById('status').textContent = "Video upload simulated (connect to backend to make live).";
+});
